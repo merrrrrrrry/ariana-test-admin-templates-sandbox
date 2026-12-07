@@ -764,7 +764,7 @@ function Editor({ initial, onReload }: { initial: StoredTypingSettings; onReload
       {/* 저장하는 동안에는 입력을 잠근다(저장 결과로 화면을 다시 채우므로 그 사이 입력이 사라지지 않게). */}
       <fieldset disabled={saving} style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
         <legend style={srOnly}>가사 빨리 치기 설정</legend>
-        <Section title="게임 이름" hint="팬 시작 화면 맨 위 제목이에요. 뒤에 '⌨️ 실시간 랭킹'이 붙어요. 비워 두면 기본 이름('가사 빨리 치기')을 써요.">
+        <Section title="게임 이름" hint="팬 시작 화면 맨 위 제목이에요. 입력한 그대로 보여요(뒤에 아무것도 붙지 않아요). 비워 두면 기본 제목('가사 빨리 치기 ⌨️ 실시간 랭킹')을 써요.">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <input
               aria-label="게임 이름"
@@ -794,7 +794,9 @@ function Editor({ initial, onReload }: { initial: StoredTypingSettings; onReload
             </p>
           )}
           <p style={{ ...hintStyle, margin: '8px 0 0' }}>
-            팬 화면에는 “{check.title ?? '가사 빨리 치기'} ⌨️ 실시간 랭킹”으로 보여요(영어 등 다른 언어 화면에서도 이 이름을 그대로 써요).
+            {check.title
+              ? `팬 화면 제목: “${check.title}” (영어 등 다른 언어 화면에서도 이 이름을 그대로 써요)`
+              : '팬 화면 제목: “가사 빨리 치기 ⌨️ 실시간 랭킹” (기본 제목 — 영어 화면에서는 영어 기본 제목)'}
           </p>
         </Section>
         <Section
