@@ -86,13 +86,14 @@ export async function writeTypingSettings(next: TypingSettings, loadedSnapshot: 
   const clean = parseTypingSettings(next)
   if (
     !clean ||
+    clean.title !== next.title ||
     clean.phrases.length !== next.phrases.length ||
     clean.visibleCount !== next.visibleCount ||
     clean.profileTiming !== next.profileTiming ||
     clean.hidden.length !== next.hidden.length ||
     clean.updatedAt !== next.updatedAt
   ) {
-    throw new TypingStorageError('저장 규칙에 맞지 않는 값이 있어 저장하지 않았어요. 문장과 숨긴 이름을 확인해 주세요.')
+    throw new TypingStorageError('저장 규칙에 맞지 않는 값이 있어 저장하지 않았어요. 게임 이름·문장·숨긴 이름을 확인해 주세요.')
   }
 
   const current = await readTypingSettings()

@@ -9,7 +9,9 @@ import {
   NICKNAME_MAX_LENGTH,
   PHRASE_MAX_LENGTH,
   PHRASE_MIN_LENGTH,
+  TITLE_MAX_LENGTH,
   cleanPhrase,
+  cleanTitle,
   nameKey,
   type HiddenName,
   type ProfileTiming,
@@ -140,6 +142,8 @@ interface Row {
 }
 
 interface Draft {
+  /** 게임 이름 입력칸의 글자(비우면 기본 이름) */
+  title: string
   rows: Row[]
   /** 노출 문장 수 입력칸의 글자(입력 중에는 비어 있을 수 있어 글자로 둔다) */
   visibleText: string
@@ -149,6 +153,7 @@ interface Draft {
 
 /** 저장한 적이 없을 때의 초안 — 랭킹 서버의 기본 문장 8개(팬 화면이 지금 쓰는 목록과 같다) */
 const DEFAULT_SETTINGS: TypingSettings = {
+  title: null,
   phrases: [...DEFAULT_PHRASES],
   visibleCount: DEFAULT_PHRASES.length,
   profileTiming: DEFAULT_PROFILE_TIMING,
@@ -160,6 +165,7 @@ const baseOf = (stored: StoredTypingSettings): TypingSettings => stored.settings
 
 function draftOf(settings: TypingSettings): Draft {
   return {
+    title: settings.title ?? '',
     rows: settings.phrases.map((text, i) => ({ uid: `s${i}`, text, originalText: text })),
     visibleText: String(settings.visibleCount),
     profileTiming: settings.profileTiming,
@@ -213,6 +219,8 @@ interface Check {
   problems: (RowProblem | null)[]
   visibleCount: number
   visibleValid: boolean
+  /** 정리한 게임 이름(null = 기본 이름), 규칙에 맞지 않으면 undefined */
+  title: string | null | undefined
   /** 모두 통과하면 저장할 값(저장 시각 제외), 아니면 null */
   value: Omit<TypingSettings, 'updatedAt'> | null
   /** 저장을 눌렀는데 걸렸을 때 한 줄 안내 */
@@ -238,8 +246,10 @@ function checkDraft(draft: Draft): Check {
   const visibleValid = Number.isInteger(visibleCount) && visibleCount >= 1 && visibleCount <= n
   const listOk = n >= 1 && n <= MAX_PHRASES
   const rowsOk = problems.every((p) => p === null)
+  const title = cleanTitle(draft.title)
 
   const parts: string[] = []
+  if (title === undefined) parts.push(`게임 이름은 ${TITLE_MAX_LENGTH}자까지, 보이지 않는 특수 문자 없이 입력해 주세요.`)
   if (n === 0) parts.push('문장을 1개 이상 넣어 주세요.')
   if (n > MAX_PHRASES) parts.push(`문장은 ${MAX_PHRASES}개까지예요.`)
   const bad = problems.flatMap((p, i) => (p ? [`${i + 1}번째`] : []))
@@ -251,7 +261,11 @@ function checkDraft(draft: Draft): Check {
     problems,
     visibleCount,
     visibleValid,
-    value: listOk && rowsOk && visibleValid ? { phrases, visibleCount, profileTiming: draft.profileTiming, hidden: draft.hidden } : null,
+    title,
+    value:
+      listOk && rowsOk && visibleValid && title !== undefined
+        ? { title, phrases, visibleCount, profileTiming: draft.profileTiming, hidden: draft.hidden }
+        : null,
     summary: parts.join(' '),
   }
 }
@@ -261,6 +275,7 @@ const hiddenListKey = (list: readonly HiddenName[]) => JSON.stringify(list.map((
 
 /** 지금 고치는 값이 마지막으로 불러온(저장된) 값과 다른지 */
 function isChanged(base: TypingSettings, draft: Draft, check: Check): boolean {
+  if (check.title === undefined || check.title !== base.title) return true
   const phrases = check.tidied
   if (phrases.length !== base.phrases.length || phrases.some((p, i) => p !== base.phrases[i])) return true
   if (!check.visibleValid || check.visibleCount !== base.visibleCount) return true
@@ -749,6 +764,39 @@ function Editor({ initial, onReload }: { initial: StoredTypingSettings; onReload
       {/* 저장하는 동안에는 입력을 잠근다(저장 결과로 화면을 다시 채우므로 그 사이 입력이 사라지지 않게). */}
       <fieldset disabled={saving} style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
         <legend style={srOnly}>가사 빨리 치기 설정</legend>
+        <Section title="게임 이름" hint="팬 시작 화면 맨 위 제목이에요. 뒤에 '⌨️ 실시간 랭킹'이 붙어요. 비워 두면 기본 이름('가사 빨리 치기')을 써요.">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              aria-label="게임 이름"
+              aria-invalid={check.title === undefined ? true : undefined}
+              aria-describedby={check.title === undefined ? `${baseId}-title-msg` : undefined}
+              value={draft.title}
+              maxLength={TITLE_MAX_LENGTH * 2}
+              placeholder="가사 빨리 치기"
+              onChange={(e) => update((d) => ({ ...d, title: e.target.value }))}
+              style={{ ...inputStyle, flex: '1 1 260px', width: 'auto', minWidth: 0 }}
+            />
+            <span
+              style={{
+                ...textStyle('12/body/med'),
+                color: lengthOf(tidy(draft.title)) > TITLE_MAX_LENGTH ? cssVar('text/red') : cssVar('text/sub-a'),
+                minWidth: 40,
+                textAlign: 'right',
+              }}
+            >
+              <span style={srOnly}>글자 수 </span>
+              {lengthOf(tidy(draft.title))}/{TITLE_MAX_LENGTH}
+            </span>
+          </div>
+          {check.title === undefined && (
+            <p id={`${baseId}-title-msg`} style={errorTextStyle}>
+              {TITLE_MAX_LENGTH}자까지, 보이지 않는 특수 문자(제어·서식 문자) 없이 입력해 주세요.
+            </p>
+          )}
+          <p style={{ ...hintStyle, margin: '8px 0 0' }}>
+            팬 화면에는 “{check.title ?? '가사 빨리 치기'} ⌨️ 실시간 랭킹”으로 보여요(영어 등 다른 언어 화면에서도 이 이름을 그대로 써요).
+          </p>
+        </Section>
         <Section
           title={`문장 목록 (${n}/${MAX_PHRASES})`}
           hint={

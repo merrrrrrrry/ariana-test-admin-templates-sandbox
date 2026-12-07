@@ -21,9 +21,11 @@ export const LOCAL_SETTINGS_STORAGE_KEY = 'typing-game-settings:local'
 
 export const MAX_PHRASES = 30
 export const PHRASE_MIN_LENGTH = 2
-export const PHRASE_MAX_LENGTH = 60
+export const PHRASE_MAX_LENGTH = 100
 export const MAX_HIDDEN = 300
 export const NICKNAME_MAX_LENGTH = 20
+/** 게임 이름(팬 화면 제목) 최대 글자 수. 비우면 기본 이름("가사 빨리 치기")을 쓴다 */
+export const TITLE_MAX_LENGTH = 30
 /** 숨긴 이름이 모든 문장에 적용될 때의 문장 자리 표시 */
 export const ALL_PHRASES = '*'
 
@@ -38,6 +40,8 @@ export interface HiddenName {
 }
 
 export interface TypingSettings {
+  /** 게임 이름(팬 화면 제목). null이면 기본 이름 */
+  title: string | null
   /** 순서 = 팬 시작 화면의 문장 상자 순서 */
   phrases: string[]
   /** 앞에서부터 이만큼 팬 화면에 보인다 */
@@ -53,7 +57,7 @@ const PHRASE_ID_PATTERN = /^[0-9a-f]{8}$/
 
 /**
  * 문장 하나를 검사·정리한다(랭킹 서버 parsePhraseText와 같은 규칙). 통과하면 정리된 문장, 아니면 null.
- * 앞뒤 공백을 지우고 안의 공백 덩어리는 한 칸으로 줄인다(NFC). 2~60자. 제어 문자·서식 문자(보이지 않는 글자 등)는 거부한다.
+ * 앞뒤 공백을 지우고 안의 공백 덩어리는 한 칸으로 줄인다(NFC). 2~100자. 제어 문자·서식 문자(보이지 않는 글자 등)는 거부한다.
  */
 export function cleanPhrase(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
@@ -62,6 +66,20 @@ export function cleanPhrase(raw: unknown): string | null {
   if (length < PHRASE_MIN_LENGTH || length > PHRASE_MAX_LENGTH) return null
   if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(phrase)) return null
   return phrase
+}
+
+/**
+ * 게임 이름을 검사·정리한다. 공백 정리(NFC) 뒤 1~30자, 제어·서식 문자는 거부. 비어 있으면 null(= 기본 이름).
+ * 맞지 않으면 undefined(어드민이 오류로 보여 준다).
+ */
+export function cleanTitle(raw: unknown): string | null | undefined {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw !== 'string') return undefined
+  const title = raw.normalize('NFC').replace(/\s+/g, ' ').trim()
+  if (title === '') return null
+  if (Array.from(title).length > TITLE_MAX_LENGTH) return undefined
+  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title)) return undefined
+  return title
 }
 
 /** 이름 비교용 키(대소문자·공백 무시) — 팬 화면의 '(나)' 비교와 같은 규칙 */
@@ -108,7 +126,8 @@ export function parseTypingSettings(value: unknown): TypingSettings | null {
   const visibleCount = Math.min(Math.max(asked, 1), phrases.length)
   const profileTiming: ProfileTiming = value.profileTiming === 'finish' ? 'finish' : DEFAULT_PROFILE_TIMING
   const updatedAt = typeof value.updatedAt === 'string' && value.updatedAt.length <= 40 ? value.updatedAt : null
-  return { phrases, visibleCount, profileTiming, hidden: parseHidden(value.hidden), updatedAt }
+  const title = cleanTitle(value.title) ?? null // 맞지 않는 이름은 기본 이름으로
+  return { title, phrases, visibleCount, profileTiming, hidden: parseHidden(value.hidden), updatedAt }
 }
 
 /** custom-template-data 응답은 { data: … } 로 감싸져 온다 */

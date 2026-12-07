@@ -2,7 +2,7 @@
 // 가사 빨리 치기 관리 — 랭킹 서버에서 기록을 "읽기만" 한다(관리 키 없음). React를 쓰지 않는 순수 모듈.
 //
 // b.stage 게이트웨이가 아니라 별도 랭킹 서버(hosting 앱 ariana-test-viewers-server)를 부른다. 그래서 BstageClient를 쓰지 않는다.
-//   POST /api/typing/boards  { phrases: string[](1~30개, 각 2~60자), limit: 1~50 }
+//   POST /api/typing/boards  { phrases: string[](1~30개, 각 2~100자), limit: 1~50 }
 //     → 200 { phrases: [{ phraseId: '8자리 16진수', phrase, ranking: [{ rank, nickname, cpm }] }] }  (보낸 순서 그대로)
 //     → 400 { error: 'invalid_phrases' | 'invalid_phrase', index? }
 // 요청 헤더: Content-Type: application/json · X-Bmf-Space-Id. 서버는 허용 주소(ALLOWED_ORIGINS)에 있는 화면에만 CORS를 연다.
