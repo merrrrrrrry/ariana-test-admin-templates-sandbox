@@ -21,7 +21,7 @@ export const LOCAL_SETTINGS_STORAGE_KEY = 'typing-game-settings:local'
 
 export const MAX_PHRASES = 30
 export const PHRASE_MIN_LENGTH = 2
-export const PHRASE_MAX_LENGTH = 60
+export const PHRASE_MAX_LENGTH = 100
 export const MAX_HIDDEN = 300
 export const NICKNAME_MAX_LENGTH = 20
 /** 게임 이름(팬 화면 제목) 최대 글자 수. 비우면 기본 이름("가사 빨리 치기")을 쓴다 */
@@ -57,7 +57,7 @@ const PHRASE_ID_PATTERN = /^[0-9a-f]{8}$/
 
 /**
  * 문장 하나를 검사·정리한다(랭킹 서버 parsePhraseText와 같은 규칙). 통과하면 정리된 문장, 아니면 null.
- * 앞뒤 공백을 지우고 안의 공백 덩어리는 한 칸으로 줄인다(NFC). 2~60자. 제어 문자·서식 문자(보이지 않는 글자 등)는 거부한다.
+ * 앞뒤 공백을 지우고 안의 공백 덩어리는 한 칸으로 줄인다(NFC). 2~100자. 제어 문자·서식 문자(보이지 않는 글자 등)는 거부한다.
  */
 export function cleanPhrase(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
