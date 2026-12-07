@@ -24,7 +24,7 @@ export const PHRASE_MIN_LENGTH = 2
 export const PHRASE_MAX_LENGTH = 100
 export const MAX_HIDDEN = 300
 export const NICKNAME_MAX_LENGTH = 20
-/** 게임 이름(팬 화면 제목) 최대 글자 수. 비우면 기본 이름("가사 빨리 치기")을 쓴다 */
+/** 게임 이름(팬 화면 제목, 입력한 그대로 보여 준다) 최대 글자 수. 비우면 기본 제목을 쓴다 */
 export const TITLE_MAX_LENGTH = 30
 /** 숨긴 이름이 모든 문장에 적용될 때의 문장 자리 표시 */
 export const ALL_PHRASES = '*'
@@ -40,7 +40,7 @@ export interface HiddenName {
 }
 
 export interface TypingSettings {
-  /** 게임 이름(팬 화면 제목). null이면 기본 이름 */
+  /** 게임 이름(팬 화면 제목, 그대로 보여 줌). null이면 기본 제목 */
   title: string | null
   /** 순서 = 팬 시작 화면의 문장 상자 순서 */
   phrases: string[]
